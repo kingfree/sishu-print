@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# check.sh —— 交付前自检（只用 shell + poppler 的 pdftotext / pdfinfo / pdffonts）。
+#
+#   ./check.sh
+#
+# 为什么用「字符多重集」比对：竖排 PDF 的文字抽取顺序是**按行（y）**的，同一列的相邻字
+# 会被别的列隔开，所以没法直接做连续子串匹配。改成比对**每个字出现多少次**：
+#   - content 里的字在 PDF 里一个都不能少（missing 必须为空）；
+#   - PDF 里多出来的字只应该是柱 / 版心 / 页码 / 题签 / 牌记这类版式文字。
+# 这既能查出丢段落的排版 bug，也能说明三份的正文是同一份数据。
+#
+# 检查项：
+#   1) 页数 / 页面尺寸；
+#   2) 字体是否嵌入（pdffonts 的 emb 列必须全是 yes）；
+#   3) 缺字（content → PDF）；
+#   4) 多出来的字（PDF → content），人工确认只有版式文字。
+set -uo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+OUT="$HERE/out"
+
+[ -s "$OUT/guji.pdf" ] || { echo "先跑 build.sh" >&2; exit 2; }
+
+strip() {
+  gawk '{
+    gsub(/[。？！，、；：「」『』《》〈〉（）【】〔〕〖〗｛｝“”‘’—…·﹏⁠]/, "")
+    gsub(/[ \t\r\n　]/, "")
+    printf "%s", $0
+  }'
+}
+
+freq() {
+  gawk '{
+    for (i = 1; i <= length($0); i++) { c = substr($0, i, 1); a[c]++ }
+  } END { for (k in a) printf "%s\t%d\n", k, a[k] }'
+}
+
+echo "== 页面 =="
+for s in guji tw ja zh; do
+  printf '%-5s %s 页  %s\n' "$s" \
+    "$(pdfinfo "$OUT/$s.pdf" | awk '/^Pages:/{print $2}')" \
+    "$(pdfinfo "$OUT/$s.pdf" | awk '/^Page size:/{printf "%.1f × %.1f mm", $3*25.4/72, $5*25.4/72}')"
+done
+
+echo
+echo "== 字体嵌入（emb 列必须全是 yes）=="
+for s in guji tw ja zh; do
+  bad=$(pdffonts "$OUT/$s.pdf" | awk 'NR>2 && NF>=6 { if ($(NF-4) != "yes") print }' | wc -l)
+  list=$(pdffonts "$OUT/$s.pdf" | awk 'NR>2 && NF>=6 { printf "%s ", $1 }' | tr -d '\r')
+  printf '%-5s 未嵌入 %s 个；%s\n' "$s" "$bad" "$list"
+done
+
+# 期望文本：data.typ 里的 t: "…"（EPUB 解析结果，全文）
+sed -n 's/.*(k: "[A-Z]", t: "\(.*\)"),$/\1/p' "$HERE/content/data.typ" | sed 's/\\"/"/g' | strip > /tmp/sishu-expect.txt
+freq < /tmp/sishu-expect.txt | sort > /tmp/sishu-expect.freq
+expect_chars=$(awk -F'\t' '{s += $2} END {print s}' /tmp/sishu-expect.freq)
+
+echo
+echo "== 缺字 / 多字（content 共 $expect_chars 个正文字）=="
+missing_total=0
+for s in guji tw ja zh; do
+  pdftotext -enc UTF-8 "$OUT/$s.pdf" /tmp/sishu-$s.txt 2>/dev/null
+  strip < /tmp/sishu-$s.txt > /tmp/sishu-$s.flat
+  freq < /tmp/sishu-$s.flat | sort > /tmp/sishu-$s.freq
+  missing=$(join -t $'\t' -j 1 -a 1 -e 0 -o 0,1.2,2.2 /tmp/sishu-expect.freq /tmp/sishu-$s.freq 2>/dev/null |
+    awk -F'\t' '$2 > $3 { printf "%s×%d ", $1, $2 - $3; m += $2 - $3 } END { printf "\t%d", m }')
+  miss_n=$(printf '%s' "$missing" | awk -F'\t' '{print $NF}')
+  miss_chars=$(printf '%s' "$missing" | awk -F'\t' '{print $1}')
+  extra=$(join -t $'\t' -j 1 -a 2 -e 0 -o 0,1.2,2.2 /tmp/sishu-expect.freq /tmp/sishu-$s.freq 2>/dev/null |
+    awk -F'\t' '$3 > $2 { printf "%s×%d ", $1, $3 - $2 }')
+  missing_total=$((missing_total + miss_n))
+  printf '%-5s 缺 %s 个字%s；多：%s\n' "$s" "$miss_n" "${miss_chars:+（$miss_chars）}" "${extra:-（无）}"
+done
+
+echo
+if [ "$missing_total" -eq 0 ]; then
+  echo "四份 PDF 都完整包含 content 的全部正文（无缺字）"
+  exit 0
+else
+  echo "有缺字，见上面"
+  exit 1
+fi
