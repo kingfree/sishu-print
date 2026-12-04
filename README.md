@@ -69,6 +69,20 @@ content/parse-epub.sh --dump lunyu-1  # 打印某章解析结果
 EPUB 原文不在仓库里（体积与版权原因）；只有 `data.typ`（纯文本）随仓库提供。
 若要重新生成，把 EPUB 放到任意位置，用 `--epub 路径` 指定。
 
+## 依赖
+
+本仓库**不自带**排版库和内核，需要两个同目录（上级）的依赖：
+
+```bash
+# 1) 竖排宏包（core + 四个预设）
+git clone https://github.com/kingfree/tategaki ../tategaki
+# 2) 带竖排补丁的 typst（feat/vertical-min 分支），编出 typst.exe 放到
+#    ../bin/typst-vertical.exe
+git clone https://github.com/kingfree/typst ../typst-vertical
+```
+
+字体放 `../tategaki/bench/fonts` 与本机 `../fonts-local`（Noto Serif CJK TC 等）。
+
 ## 编译与自检
 
 ```bash
