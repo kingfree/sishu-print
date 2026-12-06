@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check.sh —— 交付前自检（只用 shell + poppler 的 pdftotext / pdfinfo / pdffonts）。
+# check.sh —— 交付前自检（shell + poppler 的 pdftotext / pdfinfo / pdffonts；另需 gawk / join / awk / sed）。
 #
 #   ./check.sh
 #
@@ -7,7 +7,7 @@
 # 会被别的列隔开，所以没法直接做连续子串匹配。改成比对**每个字出现多少次**：
 #   - content 里的字在 PDF 里一个都不能少（missing 必须为空）；
 #   - PDF 里多出来的字只应该是柱 / 版心 / 页码 / 题签 / 牌记这类版式文字。
-# 这既能查出丢段落的排版 bug，也能说明三份的正文是同一份数据。
+# 这既能查出丢段落的排版 bug，也能说明五份的正文是同一份数据。
 #
 # 检查项：
 #   1) 页数 / 页面尺寸；
@@ -36,7 +36,7 @@ freq() {
 }
 
 echo "== 页面 =="
-for s in guji tw ja zh; do
+for s in guji tw ja zh heng; do
   printf '%-5s %s 页  %s\n' "$s" \
     "$(pdfinfo "$OUT/$s.pdf" | awk '/^Pages:/{print $2}')" \
     "$(pdfinfo "$OUT/$s.pdf" | awk '/^Page size:/{printf "%.1f × %.1f mm", $3*25.4/72, $5*25.4/72}')"
@@ -44,21 +44,29 @@ done
 
 echo
 echo "== 字体嵌入（emb 列必须全是 yes）=="
-for s in guji tw ja zh; do
+for s in guji tw ja zh heng; do
   bad=$(pdffonts "$OUT/$s.pdf" | awk 'NR>2 && NF>=6 { if ($(NF-4) != "yes") print }' | wc -l)
   list=$(pdffonts "$OUT/$s.pdf" | awk 'NR>2 && NF>=6 { printf "%s ", $1 }' | tr -d '\r')
   printf '%-5s 未嵌入 %s 个；%s\n' "$s" "$bad" "$list"
 done
 
-# 期望文本：data.typ 里的 t: "…"（EPUB 解析结果，全文）
-sed -n 's/.*(k: "[A-Z]", t: "\(.*\)"),$/\1/p' "$HERE/content/data.typ" | sed 's/\\"/"/g' | strip > /tmp/sishu-expect.txt
+# 期望文本：content/*.typ 的正文全文（源文件本身就是 typst 标记，去掉标记与注释即可）。
+: > /tmp/sishu-expect.txt
+for f in "$HERE"/content/*.typ; do
+  [ "$(basename "$f")" = "book.typ" ] && continue
+  sed -e 's|//.*$||' \
+      -e 's|#linebreak()||g' -e 's|#h(1fr)||g' \
+      -e 's|#zhu\[||g' -e 's|#yin\[||g' -e 's|#u\[||g' \
+      -e 's|\[||g' -e 's|\]||g' \
+      -e 's|^=* ||' "$f" | strip >> /tmp/sishu-expect.txt
+done
 freq < /tmp/sishu-expect.txt | sort > /tmp/sishu-expect.freq
 expect_chars=$(awk -F'\t' '{s += $2} END {print s}' /tmp/sishu-expect.freq)
 
 echo
 echo "== 缺字 / 多字（content 共 $expect_chars 个正文字）=="
 missing_total=0
-for s in guji tw ja zh; do
+for s in guji tw ja zh heng; do
   pdftotext -enc UTF-8 "$OUT/$s.pdf" /tmp/sishu-$s.txt 2>/dev/null
   strip < /tmp/sishu-$s.txt > /tmp/sishu-$s.flat
   freq < /tmp/sishu-$s.flat | sort > /tmp/sishu-$s.freq
@@ -74,7 +82,7 @@ done
 
 echo
 if [ "$missing_total" -eq 0 ]; then
-  echo "四份 PDF 都完整包含 content 的全部正文（无缺字）"
+  echo "五份 PDF 都完整包含 content 的全部正文（无缺字）"
   exit 0
 else
   echo "有缺字，见上面"

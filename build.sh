@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# build.sh —— 一条命令重出三份 PDF（外加每份前 3 页的预览 PNG）。
+# build.sh —— 一条命令重出五份 PDF（四份竖排 guji / tw / ja / zh + 横排 heng，
+# 外加每份前 3 页的预览 PNG）。
 #
 #   ./build.sh            # 用仓库外的竖排内核：../bin/typst-vertical.exe
 #   BIN=/path/to/typst ./build.sh
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ROOT=$(cd "$HERE/.." && pwd) # vertical-typesetting/（tategaki 与 bin 的上一级）
+ROOT=$(cd "$HERE/.." && pwd) # vt/（tategaki 与 bin 的上一级）
 
 BIN="${BIN:-$ROOT/bin/typst-vertical.exe}"
 if [ ! -x "$BIN" ]; then
@@ -20,7 +21,7 @@ FONTS=(--font-path ../tategaki/bench/fonts)
 cd "$HERE"
 mkdir -p out preview
 
-for s in guji tw ja zh; do
+for s in guji tw ja zh heng; do
   echo "== $s =="
   "$BIN" compile "$s.typ" "out/$s.pdf" --root .. "${FONTS[@]}"
   # 预览：前 3 页（便于核对；整本核对用 check.sh + 逐页渲染）
@@ -29,5 +30,5 @@ for s in guji tw ja zh; do
 done
 
 echo
-echo "输出：out/{guji,tw,ja}.pdf + preview/{guji,tw,ja,zh}-{1,2,3}.png"
+echo "输出：out/{guji,tw,ja,zh,heng}.pdf + preview/{guji,tw,ja,zh,heng}-{1,2,3}.png"
 echo "自检：./check.sh"

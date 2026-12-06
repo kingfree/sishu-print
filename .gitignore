@@ -2,5 +2,5 @@
 tmp/
 *.log
 
-# 预览图可随时重建；保留（体积不大），构建立即生成
-# preview/*.png
+# 预览图由 build.sh 生成，不入库
+preview/*.png
