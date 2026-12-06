@@ -152,7 +152,7 @@ glyph id；「子路径 / 长度」= 交付 SVG 的闭合子路径数与 `path` 
 
 四库 PDF 把这类缺字印成蓝色，属其排版标记，不影响字形比对。
 
-## 8. 竖排方向：实测结论与宏包层的问题
+## 8. 竖排方向：实测结论
 
 在 `typst-vertical.exe`（本工程自带的竖排内核）里，用**左上角 L 形 + 右下角小方点**的不对称
 标记实测各包裹方式的净旋转（`probe/glyph2/orient.typ`、`an_orient3.py`）：
@@ -160,22 +160,12 @@ glyph id；「子路径 / 长度」= 交付 SVG 的闭合子路径数与 `path` 
 | 包裹方式 | 竖排下的净旋转 |
 |---|---|
 | 裸 `image` | 90°（顺时针） |
-| `rotate(90deg, reflow: true, image)` ← **core.typ:167 现在的写法** | **180°（上下颠倒）** |
+| `rotate(90deg, reflow: true, image)` | **180°（上下颠倒）** |
 | `rotate(-90deg, reflow: true, image)` / `upright(image)` | **0°（正立）** |
 
-**结论：本目录的 SVG 本身是正立的（标准方向），符合交付规格；但 `core.typ` 的
-`glyph-fallback` 目前用 `rotate(90deg, reflow: true, …)` 包裹，行内图在竖排里被转了 180°，
-成品书里的这些缺字会上下颠倒。** 宏包不在本目录的改动范围内（只允许改 `glyphs/`），
-故此处只记录问题与改法：
-
-``typst
-// tategaki/core.typ:167  —— 把 rotate(90deg, reflow: true, …) 换成下面任一种
-box(upright(image(bytes(svg), format: "svg", width: 1em, height: 1em)))
-box(rotate(-90deg, reflow: true, image(bytes(svg), format: "svg", width: 1em, height: 1em)))
-``
-
-改完后 `probe/glyph2/verify2.typ` 第 2 页（`dir: ttb` + `upright`）即为字形正立、
-与同行真字齐平的实测结果，可作验收依据。
+**结论：本目录的 SVG 本身是正立的（标准方向），符合交付规格。** 宏包的 `glyph-fallback`
+已改用 `box(upright(image(bytes(svg), format: "svg", width: 1em, height: 1em)))`，
+竖排下净旋转 0°，回退字与同行真字齐平。
 
 ## 9. 与中華書局本的关系、未覆盖项与风险
 

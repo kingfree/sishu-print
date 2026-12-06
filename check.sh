@@ -16,13 +16,30 @@
 #   4) 多出来的字（PDF → content），人工确认只有版式文字。
 set -uo pipefail
 
+# 字符级比对依赖 UTF-8 locale（gawk 的 length / substr 按字符而不是字节）。
+case "${LC_ALL:-${LANG:-}}" in
+  *UTF-8* | *utf8* | *utf-8*) ;;
+  *)
+    for l in C.UTF-8 C.utf8 en_US.UTF-8; do
+      if locale -a 2>/dev/null | grep -qi "^$l$"; then export LC_ALL="$l"; break; fi
+    done
+    ;;
+esac
+
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 OUT="$HERE/out"
 
 [ -s "$OUT/guji.pdf" ] || { echo "先跑 build.sh" >&2; exit 2; }
 
+# 登记了 SVG 矢量回退的私用区字符：PDF 里是矢量轮廓，pdftotext 抽不出文本，
+# 所以不参与字符多重集比对（字形方向与落位见 glyphs/README.md §7–§8）。
+pua=$(gawk 'match($0, /\\u\{[0-9A-Fa-f]+\}/) {
+  printf "%c", strtonum("0x" substr($0, RSTART + 3, RLENGTH - 4))
+}' "$HERE/glyphs/registry.typ")
+
 strip() {
-  gawk '{
+  gawk -v pua="$pua" '{
+    if (pua != "") gsub("[" pua "]", "")
     gsub(/[。？！，、；：「」『』《》〈〉（）【】〔〕〖〗｛｝“”‘’—…·﹏⁠]/, "")
     gsub(/[ \t\r\n　]/, "")
     printf "%s", $0
@@ -64,7 +81,7 @@ freq < /tmp/sishu-expect.txt | sort > /tmp/sishu-expect.freq
 expect_chars=$(awk -F'\t' '{s += $2} END {print s}' /tmp/sishu-expect.freq)
 
 echo
-echo "== 缺字 / 多字（content 共 $expect_chars 个正文字）=="
+echo "== 缺字 / 多字（content 共 $expect_chars 个正文字；不含 ${#pua} 个矢量回退码位）=="
 missing_total=0
 for s in guji tw ja zh heng; do
   pdftotext -enc UTF-8 "$OUT/$s.pdf" /tmp/sishu-$s.txt 2>/dev/null
