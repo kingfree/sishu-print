@@ -6,6 +6,7 @@
 // 目录条目与 PDF 书签里去掉，所以 `outline.entry` 上只需要改页码。
 #import "../tategaki/lib.typ": *
 #import "content/book.typ": order
+#import "glyphs/registry.typ": glyph-registry
 
 #let paper = (185mm, 260mm)
 #let margin = (top: 22mm, bottom: 22mm, inside: 20mm, outside: 18mm)
@@ -55,6 +56,7 @@
   set text(font: fonts, lang: "zh", region: "CN", size: fs)
   set par(leading: 0.9em, spacing: 1.3em, justify: true, first-line-indent: 0em)
   set footnote(numbering: "1", reset: "page")
+  // 缺字矢量回退：映射由实例的 `glyphs/registry.typ` 提供（宏包只给机制）。
   show: glyph-fallback.with(registry: glyph-registry)
   show heading: it => heng-heading-rule(it, base: fs, size: 1.7em, sub-size: 1.2em, after: 0.6em)
   body
@@ -69,11 +71,22 @@
   heng-setup(number: false, {
     // 目录条目：`it.body()` 里的脚注（源文件标题体里的 `#zhu` 注）已由内核去掉，
     // 这里只需要把页码改成与正文一致（从 1 起）。
+    //
+    // 条目走内核默认的 `it.indented(...)`：它返回**块**，所以每个条目独占一行，并
+    // 按层级对齐。引导点与页码也照内核默认 `it.inner()` 的做法——`it.fill` 放进
+    // `1fr` 宽的盒子撑满剩余空间，页码跟在后面、落在行尾。裸的 `it.fill`（repeat）
+    // 会自己占满一整行，把页码挤到下一行行首。
     show outline.entry: it => context {
       let hits = query(<tategaki-front-end>)
       let off = if hits.len() == 0 { 0 } else { hits.first().location().page() - 1 }
       let pg = it.element.location().page() - off
-      [#it.body()#it.fill#numbering("1", pg)]
+      link(it.element.location(), it.indented(it.prefix(), {
+        it.body()
+        [ ]
+        box(width: 1fr, it.fill)
+        [ ]
+        numbering("1", pg)
+      }))
     }
     outline(title: [目　錄])
   })

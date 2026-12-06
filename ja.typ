@@ -3,6 +3,11 @@
 #import "../tategaki/lib.typ": *
 #import "content/book.typ": order
 
+// 缺字矢量回退：字符 → SVG 源码的映射由**实例**提供（`glyphs/registry.typ`），
+// 宏包只提供 `glyph-fallback` 这个机制；没登记的缺字照旧显示字体的 `.notdef`。
+#import "glyphs/registry.typ": glyph-registry
+#show: glyph-fallback.with(registry: glyph-registry)
+
 #let book-args = (
   paper: "a5",
   font-size: 10pt,
@@ -22,7 +27,8 @@
 
 #{
   show: ja-book.with(..book-args, header: none, number: false)
-  toc(title: "目　次", count: 2, axis: "inline", offset: auto)
+  set columns(axis: "inline")
+  toc(title: "目　次", count: 2, offset: auto)
 }
 #pagebreak(to: "odd")
 

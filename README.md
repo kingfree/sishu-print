@@ -75,7 +75,9 @@ git clone https://github.com/kingfree/typst ../typst-vertical
 
 1. **竖排 PDF 的文字抽取顺序不可靠**，所以 `check.sh` 用**字符多重集**比对（缺字必须为 0）。
 2. **专名号只渲染源文件里标了 `#u[…]` 的**；没有自动识别（人名要靠校对）。
-3. 源文里个别私用区异体字在字体里没有，靠宏包的矢量回退（`../tategaki/glyphs/`）补字形。
+3. 源文里个别私用区异体字在字体里没有，靠**实例自带**的矢量回退（`glyphs/`）补字形：
+   字符 → SVG 的映射由本实例登记（`glyphs/registry.typ`），宏包只提供 `glyph-fallback` 机制，
+   不携带字形数据；没登记的缺字照旧显示字体的 `.notdef`（☒ 框）。
 
 ## 文件
 
@@ -86,6 +88,7 @@ sishu-print/
 ├── content/
 │   ├── book.typ       全书章顺序
 │   └── <章id>.typ     33 个手工维护的数据源
+├── glyphs/            缺字矢量字形：33 个 SVG（`U+EEB9.svg` 这样的码位名）+ registry.typ
 └── out/               五份 PDF
 ```
 
