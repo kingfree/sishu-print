@@ -26,7 +26,7 @@
 // ── 目录（上下两栏；条目按文档自然顺序，页码与正文一致）──────────────────────
 #{
   show: zh-book.with(..book-args, header-odd: none, header-even: none, number: false)
-  toc(title: "目　錄", count: 2, num: cn-pos, offset: auto)
+  toc(title: "目　錄", count: 2, axis: "inline", num: cn-pos, offset: auto)
 }
 #pagebreak(to: "odd")
 

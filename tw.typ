@@ -24,7 +24,7 @@
 
 #{
   show: tw-book.with(..book-args, header: none, footer: none)
-  toc(title: "目　錄", count: 2, offset: auto)
+  toc(title: "目　錄", count: 2, axis: "inline", offset: auto)
 }
 #pagebreak(to: "odd")
 

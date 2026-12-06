@@ -34,7 +34,8 @@
 // ── 目录（上下两栏）──
 #{
   show: guji-book.with(..book-args, juan: 1)
-  toc(title: "目　錄", count: 2, num: (n) => numbering("一", n), offset: auto)
+  // 刻本目录条目一字一格紧排（`entry-spacing: 0pt`）；不给则按行送落在界行上、多一页。
+  toc(title: "目　錄", count: 2, axis: "inline", entry-spacing: 0pt, num: (n) => numbering("一", n), offset: auto)
 }
 #pagebreak(to: "odd")
 

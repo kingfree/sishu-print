@@ -22,7 +22,7 @@
 
 #{
   show: ja-book.with(..book-args, header: none, number: false)
-  toc(title: "目　次", count: 2, offset: auto)
+  toc(title: "目　次", count: 2, axis: "inline", offset: auto)
 }
 #pagebreak(to: "odd")
 
