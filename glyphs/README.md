@@ -148,24 +148,29 @@ glyph id；「子路径 / 长度」= 交付 SVG 的闭合子路径数与 `path` 
 | 字形身份（横排） | `probe/glyph2/verify.typ` 编译成 PDF，第 1 页「Noto 真字 + SVG」6×6 网格（33 组），逐个肉眼核对 | **33/33 与真字一致**（无方框、无错字） |
 | 逐字与原书并排 | `probe/glyph2/compare.py`：左＝四库 PDF 该字的页面裁切（400 dpi），右＝交付 SVG（200 dpi 渲染），共 5 张对照表 | **33/33 一致** |
 | 扫描件并排 | 「个」：`probe/glyph2/png/eeb9_scan_vs_svg.png`，左＝中華書局本 p22 字格，右＝交付 SVG | **一致**（同一字、同一朝向） |
-| 竖排方向 | `probe/glyph2/verify2.typ`：zh-book 竖排排「甲 + 真字 + SVG + 乙」 | **见 §8 —— 宏包层有缺陷** |
+| 方向 | `probe/glyph2/verify2.typ`：zh-book 竖排排「甲 + 真字 + SVG + 乙」 | **见 §8 —— 宏包层已修正** |
 
 四库 PDF 把这类缺字印成蓝色，属其排版标记，不影响字形比对。
 
-## 8. 竖排方向：实测结论
+## 8. 方向：实测结论
 
 在 `typst-vertical.exe`（本工程自带的竖排内核）里，用**左上角 L 形 + 右下角小方点**的不对称
 标记实测各包裹方式的净旋转（`probe/glyph2/orient.typ`、`an_orient3.py`）：
 
-| 包裹方式 | 竖排下的净旋转 |
-|---|---|
-| 裸 `image` | 90°（顺时针） |
-| `rotate(90deg, reflow: true, image)` | **180°（上下颠倒）** |
-| `rotate(-90deg, reflow: true, image)` / `upright(image)` | **0°（正立）** |
+| 包裹方式 | 竖排（`vertical-rl` / `vertical-lr`） | 横排（`horizontal-tb`，含竖排里嵌的横排段） |
+|---|---|---|
+| 裸 `image` | 90°（顺时针） | **0°（正立）** |
+| `rotate(90deg, reflow: true, image)` | **180°（上下颠倒）** | 90°（顺时针） |
+| `rotate(-90deg, reflow: true, image)` / `upright(image)` | **0°（正立）** | 90°（逆时针） |
 
 **结论：本目录的 SVG 本身是正立的（标准方向），符合交付规格。** 宏包的 `glyph-fallback`
-已改用 `box(upright(image(bytes(svg), format: "svg", width: 1em, height: 1em)))`，
-竖排下净旋转 0°，回退字与同行真字齐平。
+按**当前书写模式**分支（在 `context` 里读 `text.writing-mode`）：
+
+- 竖排：`box(upright(image(bytes(svg), format: "svg", width: 1em, height: 1em)))`，净旋转 0°；
+- 横排：`box(image(bytes(svg), format: "svg", width: 1em, height: 1em))`，净旋转 0°。
+
+两种书写模式下回退字都与同行真字齐平。横排实例（`heng.typ`）此前无条件 `upright()`，
+回退字被逆时针转 90°（「个」印成左向箭头），已随宏包修正。
 
 ## 9. 与中華書局本的关系、未覆盖项与风险
 
