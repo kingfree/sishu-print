@@ -23,17 +23,18 @@
   show: ja-book.with(..book-args, header: none, number: false)
   cover()
 }
-#pagebreak(to: "odd")
 
 #{
   show: ja-book.with(..book-args, header: none, number: false)
+  // 空白页要跟本书同尺寸：pagebreak 必须放在版式作用域里。
+  pagebreak(to: "odd")
   set columns(axis: "inline")
   toc(title: "目　次", count: 2, offset: auto)
 }
-#pagebreak(to: "odd")
 
 #{
   show: ja-book.with(..book-args, header: none, number: true, page-offset: auto)
+  pagebreak(to: "odd")
   [#metadata(none) #front-end]
   for (i, id) in order.enumerate() {
     if i > 0 { pagebreak() }

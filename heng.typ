@@ -64,11 +64,12 @@
 
 // ── 封面 ────────────────────────────────────────────────────────────────────
 #{ heng-setup(number: false, align(center, cover(lead: 0mm))) }
-#pagebreak(to: "odd")
 
 // ── 目录（typst 默认 outline：引导点 + 页码右对齐）────────────────────────────
 #{
   heng-setup(number: false, {
+    // 空白页要跟本书同尺寸：pagebreak 必须放在版式作用域里。
+    pagebreak(to: "odd")
     // 目录条目：`it.body()` 里的脚注（源文件标题体里的 `#zhu` 注）已由内核去掉，
     // 这里只需要把页码改成与正文一致（从 1 起）。
     //
@@ -91,11 +92,11 @@
     outline(title: [目　錄])
   })
 }
-#pagebreak(to: "odd")
 
 // ── 正文 ────────────────────────────────────────────────────────────────────
 #{
   heng-setup({
+    pagebreak(to: "odd")
     [#metadata(none) #front-end]
     for (i, id) in order.enumerate() {
       if i > 0 { pagebreak() }

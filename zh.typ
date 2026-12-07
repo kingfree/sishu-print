@@ -26,15 +26,15 @@
   show: zh-book.with(..book-args, header-odd: none, header-even: none, number: false)
   cover()
 }
-#pagebreak(to: "odd")
 
 // ── 目录（上下两栏；条目按文档自然顺序，页码与正文一致）──────────────────────
 #{
   show: zh-book.with(..book-args, header-odd: none, header-even: none, number: false)
+  // 空白页要跟本书同尺寸：pagebreak 必须放在版式作用域里。
+  pagebreak(to: "odd")
   set columns(axis: "inline")
   toc(title: "目　錄", count: 2, num: cn-pos, offset: auto)
 }
-#pagebreak(to: "odd")
 
 // ── 正文 ────────────────────────────────────────────────────────────────────
 #{
@@ -45,6 +45,7 @@
     numbering: cn-pos,
     page-offset: auto,
   )
+  pagebreak(to: "odd")
   [#metadata(none) #front-end]
   for (i, id) in order.enumerate() {
     if i > 0 { pagebreak() }

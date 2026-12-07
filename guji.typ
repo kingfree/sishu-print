@@ -37,38 +37,29 @@
     guji-seal-at("朱熹之印", kind: "baiwen", cols: 2, size: 2.4cm, x: 22mm, y: 118mm),
   ).join()
 }
-#pagebreak(to: "odd")
 
 // ── 目录（上下两栏）──
 #{
   show: guji-book.with(..book-args, juan: 1)
+  // 空白页要跟本书同尺寸：pagebreak 必须放在版式作用域里（放在外面时空白页用默认页面样式）。
+  pagebreak(to: "odd")
   // 条目严格落在界行上：每条正好占一个行送（行送 = 1.64 × 18pt，条目行厚 = 0.9em），
   // 所以条目间距 = 行送 − 条目行厚（内核 `outline(entry-leading:)`）。
   // 两带之间画一条细线（与界行同线型、墨色），两端顶格：从最外一条界行一直画到另一侧最外一条界行。
-  // 内核 `columns` 的分隔线长度由两栏内容的横向范围决定（不顶格），所以这里不让它画线，
-  // 只在分隔线位置登记一条满宽的前景 furniture（`guji-book` 的前景按页面坐标画）。
-  // 内核仍只在相邻两栏都非空时才排分隔线，所以单栏 / 第二栏为空时照样不画线。
-  set columns(axis: "inline", separator: layout(sz => {
-    let g = guji-geom.get()
-    let f = guji-frame-now(g)
-    [#metadata((
-      page: here().page(),
-      kind: "line",
-      x: f.xl,
-      y: f.text-top + g.h / 2 - 0.2pt,
-      body: box(width: f.xr - f.xl, height: 0.4pt, fill: black),
-    )) <guji-furniture>]
-    box(width: 0pt, height: 0pt)
-  }))
+  // 分隔线直接交给内核画：两带都非空时内核在每一页的两带之间各排一条，
+  // 长度取两带内容的范围（转置空间里沿厚度方向 = 页面横向）。
+  // 旧实现用 `layout()` 登记前景 furniture，但分隔线里的 `here().page()` 恒为创建处
+  // （内核用 `Locator::root()` 排分隔线），所以只有第一页画得出来。
+  set columns(axis: "inline", separator: box(width: 0.4pt, height: 100%, fill: black))
   set outline(entry-leading: 1.64 * 18pt - 0.9 * 18pt)
   // 刻本目录有界行分格，条目之间留空白即可，不要引导点（标题在行首、页码在列底）。
   toc(title: "目　錄", count: 2, entry-spacing: auto, num: (n) => numbering("〇", n), offset: auto, fill: none)
 }
-#pagebreak(to: "odd")
 
 // ── 正文 ──
 #{
   show: guji-book.with(..book-args, juan: 1, page-offset: auto)
+  pagebreak(to: "odd")
   [#metadata(none) #front-end]
   for (i, id) in order.enumerate() {
     if i > 0 { pagebreak() }
