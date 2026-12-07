@@ -3,6 +3,7 @@
 // 五份版式都按这个顺序把源文件求值进正文；目录按**文档自然顺序**生成，
 // 不需要在这里分组或编排。
 #let order = (
+  "jiaokan-xu",
   "daxue-xu", "daxue",
   "zhongyong-xu", "zhongyong",
   "lunyu-xushuo", "dufa",

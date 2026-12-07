@@ -15,7 +15,7 @@
   title: [四書章句集注],
   font: ("Harano Aji Mincho", "Noto Serif JP"),
 )
-#let marks = ja-marks()
+#let marks = ja-marks(colors: siku-colors())
 
 #{
   show: ja-book.with(..book-args, header: none, number: false)

@@ -4,7 +4,7 @@
 #import "content/book.typ": order
 #import "glyphs/registry.typ": glyph-registry
 
-#let marks = heng-marks()
+#let marks = heng-marks(colors: siku-colors())
 #let book-args = (glyph-registry: glyph-registry)
 
 // ── 封面 ────────────────────────────────────────────────────────────────────

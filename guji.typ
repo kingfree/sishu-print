@@ -24,7 +24,7 @@
   // 版心页码用汉字位值（47 → 四七），与目录页码同口径。
   page-numbering: "〇",
 )
-#let marks = guji-marks()
+#let marks = guji-marks(colors: siku-colors())
 
 // ── 封面：题签 + 白文藏书印 ──
 #{

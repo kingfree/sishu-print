@@ -17,7 +17,7 @@
   line-pitch: 1.55,
   title: [四書章句集注],
 )
-#let marks = zh-marks()
+#let marks = zh-marks(colors: siku-colors())
 
 // ── 封面 ────────────────────────────────────────────────────────────────────
 #{

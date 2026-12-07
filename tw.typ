@@ -17,7 +17,7 @@
   punct-adjust: "solid",
   justify: false,
 )
-#let marks = tw-marks()
+#let marks = tw-marks(colors: siku-colors())
 
 #{
   show: tw-book.with(..book-args, header: none, footer: none)
