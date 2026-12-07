@@ -73,6 +73,7 @@ for f in "$HERE"/content/*.typ; do
   [ "$(basename "$f")" = "book.typ" ] && continue
   sed -e 's|//.*$||' \
       -e 's|#linebreak()||g' -e 's|#h(1fr)||g' \
+      -e 's|#yinzhu\[||g' -e 's|#jiao\[||g' -e 's|#zhi\[||g' -e 's|#ji\[||g' \
       -e 's|#zhu\[||g' -e 's|#yin\[||g' -e 's|#u\[||g' \
       -e 's|\[||g' -e 's|\]||g' \
       -e 's|^=* ||' "$f" | strip >> /tmp/sishu-expect.txt
