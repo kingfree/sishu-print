@@ -43,15 +43,15 @@
   pagebreak(to: "odd")
   // 条目严格落在界行上：每条正好占一个行送（行送 = 1.64 × 18pt，条目行厚 = 0.9em），
   // 所以条目间距 = 行送 − 条目行厚（内核 `outline(entry-leading:)`）。
-  // 两带之间画一条细线（与界行同线型、墨色），两端顶格：从最外一条界行一直画到另一侧最外一条界行。
-  // 分隔线直接交给内核画：两带都非空时内核在每一页的两带之间各排一条，
-  // 长度取两带内容的范围（转置空间里沿厚度方向 = 页面横向）。
-  // 旧实现用 `layout()` 登记前景 furniture，但分隔线里的 `here().page()` 恒为创建处
-  // （内核用 `Locator::root()` 排分隔线），所以只有第一页画得出来。
-  set columns(axis: "inline", separator: box(width: 0.4pt, height: 100%, fill: black))
+  // 两带之间的分隔线由 `guji-book` 的**前景**画：位置取本页下栏起点减半个栏间距，
+  // 长度按版框内缘画满（与界行一样顶格）。内核 `columns` 的分隔线长度只取两带内容的
+  // 范围，两侧会留空，所以这里不用它。
+  set columns(axis: "inline")
   set outline(entry-leading: 1.64 * 18pt - 0.9 * 18pt)
   // 刻本目录有界行分格，条目之间留空白即可，不要引导点（标题在行首、页码在列底）。
-  toc(title: "目　錄", count: 2, entry-spacing: auto, num: (n) => numbering("〇", n), offset: auto, fill: none)
+  // `gutter: 0pt` + `lead: 0.75em`：两带相接，每个条目行首加 0.75em、行尾减同样量（行长度
+  // 不变），于是上栏文字离版心上缘、下栏文字离分隔线都是 0.75em，分隔线两侧的空白也相等。
+  toc(title: "目　錄", count: 2, gutter: 0pt, lead: 0.75em, entry-spacing: auto, num: (n) => numbering("〇", n), offset: auto, fill: none)
 }
 
 // ── 正文 ──
